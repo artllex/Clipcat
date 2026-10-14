@@ -34,7 +34,7 @@ public partial class App : System.Windows.Application
 	private PairingWindow? _pairingWindow;
 	private SettingsWindow? _settingsWindow;
 	private System.Windows.Threading.DispatcherTimer? _networkTimer;
-	private readonly ChatGptAutoPasteService _autoPaste = new();
+	private readonly ForegroundWindowService _foreground = new();
 	private const string StartupRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 	private const string StartupRunValueName = "Clipcat";
 
@@ -330,17 +330,16 @@ public partial class App : System.Windows.Application
 
 	private void OnImageBytesReceived(byte[] imageBytes)
 	{
-		if (!_settings.CopyToClipboard && !_settings.SaveToFolder && !_settings.ShowPreview)
+		if (!_settings.CopyToClipboard && !_settings.SaveToFolder && !_settings.ShowPreview && !_settings.SaveIntoActiveExplorerFolder)
 		{
 			return;
 		}
 
-		var pasteTarget = _settings.CopyToClipboard && _settings.AutoPasteIntoActiveChatGpt
-			? _autoPaste.CaptureTarget() : null;
+		var pasteTarget = _foreground.CaptureTarget();
 		Dispatcher.BeginInvoke(() => ProcessIncomingImage(imageBytes, pasteTarget));
 	}
 
-	private void ProcessIncomingImage(byte[] imageBytes, PasteTarget? pasteTarget)
+	private void ProcessIncomingImage(byte[] imageBytes, WindowTarget? pasteTarget)
 	{
 		var bitmap = CreateBitmap(imageBytes);
 		var pasted = HandleReceiveActions(imageBytes, bitmap, pasteTarget);
@@ -362,21 +361,49 @@ public partial class App : System.Windows.Application
 		return bitmap;
 	}
 
-	private bool HandleReceiveActions(byte[] imageBytes, BitmapSource bitmap, PasteTarget? pasteTarget)
+	private bool HandleReceiveActions(byte[] imageBytes, BitmapSource bitmap, WindowTarget? pasteTarget)
 	{
-		var savedPath = _settings.SaveToFolder ? TrySaveImageBytes(imageBytes, _settings.SaveFolderPath) : null;
+		string? savedPath = null;
+		string? saveError = null;
+		if (_settings.SaveIntoActiveExplorerFolder && pasteTarget is { Application: TargetApplication.Explorer } explorerWindow)
+		{
+			var explorer = new ExplorerFolderService(_foreground);
+			var folder = explorer.CaptureFolder(explorerWindow);
+			if (folder is { } destination && explorer.IsStillActiveFolder(destination))
+			{
+				try { savedPath = ImageFileService.SaveOriginal(imageBytes, destination.Path); }
+				catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+				{
+					saveError = $"Unable to save in Explorer folder: {ex.Message}";
+				}
+			}
+			else if (_foreground.IsStillActive(explorerWindow))
+			{
+				saveError = "Open a regular filesystem folder in Explorer to save the image automatically.";
+			}
+		}
+		if (savedPath is null && _settings.SaveToFolder)
+		{
+			savedPath = TrySaveImageBytes(imageBytes, _settings.SaveFolderPath);
+		}
 		var pasted = false;
 
 		if (_settings.CopyToClipboard)
 		{
 			System.Windows.Clipboard.SetImage(bitmap);
-			if (_settings.AutoPasteIntoActiveChatGpt)
+			if (pasteTarget?.Application switch
 			{
-				pasted = _autoPaste.TryPaste(pasteTarget);
+				TargetApplication.ChatGpt => _settings.AutoPasteIntoActiveChatGpt,
+				TargetApplication.Paint => _settings.AutoPasteIntoActivePaint,
+				_ => false
+			})
+			{
+				pasted = _foreground.TryPaste(pasteTarget);
 			}
 		}
 
-		NotifyReceiveResult(_settings.CopyToClipboard, savedPath);
+		if (saveError is not null) _toastService?.ShowError(saveError);
+		else NotifyReceiveResult(_settings.CopyToClipboard, savedPath);
 		return pasted;
 	}
 

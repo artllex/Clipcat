@@ -4,30 +4,35 @@ using System.Runtime.InteropServices;
 
 namespace Clipcat.Services;
 
-public readonly record struct PasteTarget(nint Window, uint ProcessId);
+public enum TargetApplication { ChatGpt, Paint, Explorer }
 
-public sealed class ChatGptAutoPasteService
+public readonly record struct WindowTarget(nint Window, uint ProcessId, TargetApplication Application = TargetApplication.ChatGpt);
+
+public sealed class ForegroundWindowService
 {
-    private readonly Func<PasteTarget?> _readTarget;
+    private readonly Func<WindowTarget?> _readTarget;
     private readonly Func<bool> _keysPressed;
     private readonly Func<bool> _sendPaste;
 
-    public ChatGptAutoPasteService() : this(ReadNativeTarget, ArePasteKeysPressed, SendNativePaste) { }
+    public ForegroundWindowService() : this(ReadNativeTarget, ArePasteKeysPressed, SendNativePaste) { }
 
-    internal ChatGptAutoPasteService(Func<PasteTarget?> readTarget, Func<bool> keysPressed, Func<bool> sendPaste)
+    internal ForegroundWindowService(Func<WindowTarget?> readTarget, Func<bool> keysPressed, Func<bool> sendPaste)
     {
         _readTarget = readTarget;
         _keysPressed = keysPressed;
         _sendPaste = sendPaste;
     }
 
-    public PasteTarget? CaptureTarget() => _readTarget();
+    public WindowTarget? CaptureTarget() => _readTarget();
 
-    public bool TryPaste(PasteTarget? originalTarget)
+    public bool IsStillActive(WindowTarget target) => _readTarget() == target;
+
+    public bool TryPaste(WindowTarget? originalTarget)
     {
         // Never activate a window or retry later: only the window active when
         // the image arrived may receive one Ctrl+V, while it is still active.
         if (originalTarget is not { Window: not 0, ProcessId: > 0 } target ||
+            target.Application == TargetApplication.Explorer ||
             _readTarget() != target || _keysPressed() || _readTarget() != target)
         {
             return false;
@@ -39,7 +44,15 @@ public sealed class ChatGptAutoPasteService
     internal static bool IsChatGptProcess(string processName) =>
         string.Equals(processName, "ChatGPT", StringComparison.OrdinalIgnoreCase);
 
-    private static PasteTarget? ReadNativeTarget()
+    internal static TargetApplication? ClassifyProcess(string processName) => processName.ToLowerInvariant() switch
+    {
+        "chatgpt" => TargetApplication.ChatGpt,
+        "mspaint" => TargetApplication.Paint,
+        "explorer" => TargetApplication.Explorer,
+        _ => null
+    };
+
+    private static WindowTarget? ReadNativeTarget()
     {
         var window = GetForegroundWindow();
         if (window == 0) return null;
@@ -48,7 +61,15 @@ public sealed class ChatGptAutoPasteService
         try
         {
             using var process = Process.GetProcessById((int)processId);
-            return IsChatGptProcess(process.ProcessName) ? new PasteTarget(window, processId) : null;
+            var application = ClassifyProcess(process.ProcessName);
+            if (application is null) return null;
+            if (application == TargetApplication.Explorer)
+            {
+                var className = new System.Text.StringBuilder(128);
+                GetClassName(window, className, className.Capacity);
+                if (className.ToString() is not ("CabinetWClass" or "ExploreWClass")) return null;
+            }
+            return new WindowTarget(window, processId, application.Value);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
@@ -112,6 +133,8 @@ public sealed class ChatGptAutoPasteService
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int virtualKey);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(nint window, System.Text.StringBuilder className, int maxCount);
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
 }

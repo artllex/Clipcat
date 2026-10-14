@@ -9,7 +9,9 @@
     <Compile Include="../../Services/AesGcmCrypto.cs" Link="AesGcmCrypto.cs" />
     <Compile Include="../../Services/PairingIdentityService.cs" Link="PairingIdentityService.cs" />
     <Compile Include="../../Services/SettingsService.cs" Link="SettingsService.cs" />
-    <Compile Include="../../Services/ChatGptAutoPasteService.cs" Link="ChatGptAutoPasteService.cs" />
+    <Compile Include="../../Services/ForegroundWindowService.cs" Link="ForegroundWindowService.cs" />
+    <Compile Include="../../Services/ExplorerFolderService.cs" Link="ExplorerFolderService.cs" />
+    <Compile Include="../../Services/ImageFileService.cs" Link="ImageFileService.cs" />
     <Compile Include="../../Models/AppSettings.cs" Link="AppSettings.cs" />
   </ItemGroup>
 </Project>

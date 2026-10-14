@@ -1,5 +1,15 @@
 # Weryfikacja
 
+## 1.0.3
+
+- Paint: test zainstalowanego odbiornika i rzeczywistego osobnego okna Painta. Zapisany przez Paint plik testowy zawiera piksele przesłanego obrazu.
+- Eksplorator: rzeczywisty zapis oryginalnego PNG w otwartym folderze oraz wybór folderów A/B przy przełączaniu między kartami tego samego okna Windows 11.
+- Testy jednostkowe obejmują odrzucanie wirtualnych i względnych lokalizacji, zachowanie oryginalnych bajtów oraz rozszerzeń JPG/PNG/GIF/BMP/WebP, unikalne nazwy i brak tworzenia niedostępnych katalogów.
+- Wspólne warunki wklejania nadal obejmują aktywne okno, proces, przytrzymane klawisze oraz pomijanie Ctrl+V dla Eksploratora.
+- Zachowano tożsamość parowania i pozostałe ustawienia. Włączono dwa nowe przełączniki Painta i Eksploratora.
+
+Testy używają szyfrowanego przesyłania obrazu do działającego odbiornika. Ostateczny scenariusz zdjęcia z fizycznego telefonu oraz pełny restart Windows pozostają do potwierdzenia w użyciu.
+
 ## 1.0.2
 
 - Testy rozpoznawania procesu ChatGPT i pomijania przeglądarek oraz innych aplikacji: zaliczone.

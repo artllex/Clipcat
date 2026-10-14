@@ -1,6 +1,6 @@
 #define MyAppName "Clipcat"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.2"
+  #define MyAppVersion "1.0.3"
 #endif
 #define MyAppPublisher "Artllex (modified Clipcat)"
 #define MyAppExeName "Clipcat.exe"

@@ -25,6 +25,8 @@ public partial class SettingsWindow : Window
         PortTextBox.Text = NormalizePort(currentSettings.Port).ToString(CultureInfo.InvariantCulture);
         CopyToClipboardCheck.IsChecked = currentSettings.CopyToClipboard;
         AutoPasteIntoActiveChatGptCheck.IsChecked = currentSettings.AutoPasteIntoActiveChatGpt;
+        AutoPasteIntoActivePaintCheck.IsChecked = currentSettings.AutoPasteIntoActivePaint;
+        SaveIntoActiveExplorerFolderCheck.IsChecked = currentSettings.SaveIntoActiveExplorerFolder;
         SaveToFolderCheck.IsChecked = currentSettings.SaveToFolder;
         ShowPreviewCheck.IsChecked = currentSettings.ShowPreview;
         AutoStartWithWindowsCheck.IsChecked = currentSettings.AutoStartWithWindows;
@@ -36,6 +38,8 @@ public partial class SettingsWindow : Window
         {
             CopyToClipboard = currentSettings.CopyToClipboard,
             AutoPasteIntoActiveChatGpt = currentSettings.AutoPasteIntoActiveChatGpt,
+            AutoPasteIntoActivePaint = currentSettings.AutoPasteIntoActivePaint,
+            SaveIntoActiveExplorerFolder = currentSettings.SaveIntoActiveExplorerFolder,
             SaveToFolder = currentSettings.SaveToFolder,
             ShowPreview = currentSettings.ShowPreview,
             AutoStartWithWindows = currentSettings.AutoStartWithWindows,
@@ -105,6 +109,8 @@ public partial class SettingsWindow : Window
         {
             CopyToClipboard = CopyToClipboardCheck.IsChecked == true,
             AutoPasteIntoActiveChatGpt = AutoPasteIntoActiveChatGptCheck.IsChecked == true,
+            AutoPasteIntoActivePaint = AutoPasteIntoActivePaintCheck.IsChecked == true,
+            SaveIntoActiveExplorerFolder = SaveIntoActiveExplorerFolderCheck.IsChecked == true,
             SaveToFolder = SaveToFolderCheck.IsChecked == true,
             ShowPreview = ShowPreviewCheck.IsChecked == true,
             AutoStartWithWindows = AutoStartWithWindowsCheck.IsChecked == true,

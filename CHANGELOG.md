@@ -1,5 +1,13 @@
 # Zmiany
 
+## 1.0.3
+
+- Dodano automatyczne wklejanie do aktywnego Painta.
+- Dodano zapis oryginalnego zdjęcia w aktywnym folderze i karcie Eksploratora Windows 11.
+- Pliki otrzymują unikalną nazwę i rozszerzenie zgodne z formatem; istniejące pliki nie są nadpisywane.
+- Dodano osobne przełączniki Painta i Eksploratora oraz wspólną obsługę aktywnego okna dla wszystkich trzech aplikacji.
+- Sprawdzono obraz na rzeczywistym płótnie Painta i zapis w rzeczywistym oknie Eksploratora.
+
 ## 1.0.2
 
 - Dodano domyślnie włączone automatyczne Ctrl+V do aktywnego desktopowego okna ChatGPT po odebraniu zdjęcia.

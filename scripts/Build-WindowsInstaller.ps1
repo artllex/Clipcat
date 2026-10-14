@@ -1,4 +1,4 @@
-param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.2')
+param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.0.3')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $publishDir = Join-Path $projectRoot "artifacts\publish\$Version\win-x64"
