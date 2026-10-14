@@ -1,150 +1,47 @@
-# Clipcat Windows
+# Clipcat — wersja zmodyfikowana
 
-Receive photos from Clipcat Android directly into your Windows clipboard, save folder, or preview editor.
+Prywatna wersja Windows programu [Clipcat](https://github.com/clipcat-app/clipcat-windows), utrzymywana przez Artllex. To zmodyfikowana dystrybucja, a nie oficjalne wydanie Clipcat. Oryginalne ikony aplikacji i zasobnika zachowano bez zmian.
 
-## Table of Contents
-- [Features](#features)
-- [Basic Usage](#basic-usage)
-- [Installation](#installation)
-- [Uninstall](#uninstall)
-- [Troubleshooting](#troubleshooting)
-- [Privacy and Security](#privacy-and-security)
-- [Works With](#works-with)
-- [Developer Setup](#developer-setup)
-- [Packaging](#packaging)
-- [GitHub Actions Releases](#github-actions-releases)
-- [Settings](#settings)
-- [Firewall](#firewall)
+Zdjęcie wykonane w [Clipcat na Androidzie](https://github.com/clipcat-app/clipcat-android) trafia przez sieć lokalną do schowka Windows. Wystarczy wkleić je przez **Ctrl+V**.
 
-## Features
-- Tray-first app flow (no forced main window)
-- QR-based pairing with Android app
-- Configurable listening port
-- Copy to clipboard, save to folder, and preview editor flow
-- AES-GCM encrypted payload handling
-- Optional launch-at-startup support
+## Zmiany w wersji 1.0.1
 
-## Basic Usage
-1. Start Clipcat (it lives in the system tray).
-2. Click **Show Pairing QR**.
-3. On Android, scan the QR in Clipcat.
-4. Receive images; configure behavior under **Settings**.
+- Wybór sieci Wi-Fi/Ethernet z bramą IPv4 przed kartami host-only VirtualBox i WSL.
+- Odbiór przez lokalne adresy IPv4 także wtedy, gdy Wi-Fi połączy się dopiero po uruchomieniu programu.
+- Odświeżanie adresu i otwartego kodu QR po zmianie sieci.
+- Domyślnie wyłączony podgląd: kolejne zdjęcia nie otwierają nowych okien.
+- Instalator domyślnie włącza autostart po zalogowaniu do Windows; aplikacja działa przy zegarze, bez głównego okna.
+- Oryginalna ikona Clipcat w programie, instalatorze, skrótach i wpisie odinstalowania.
 
-## Installation
+## Instalacja i parowanie
 
-### Option 1: GitHub Releases
-1. Download latest Windows release from:
+1. Pobierz `Clipcat-win-x64-setup-1.0.1.exe` z [Releases](https://github.com/Artllex/Clipcat/releases). Instalator dla Windows x64 działa dla bieżącego użytkownika i zawiera środowisko .NET.
+2. Pozostaw zaznaczoną opcję autostartu, jeżeli Clipcat ma działać po zalogowaniu do Windows.
+3. Przy ikonie Clipcat obok zegara wybierz **Show Pairing QR** i zeskanuj kod w aplikacji Android. Telefon i komputer muszą być w tej samej sieci lokalnej.
+4. Gdy Windows zapyta o dostęp do sieci, zezwól na sieć prywatną.
+5. Zrób zdjęcie na telefonie i wklej je na komputerze przez **Ctrl+V**.
 
-   https://github.com/clipcat-app/clipcat-windows/releases
-2. Run the provided executable/package.
-3. Launch Clipcat and pair with Android.
+Aktualizacja zachowuje `%APPDATA%\Clipcat\settings.json` i `pairing.identity`. Istniejące ustawienia mają pierwszeństwo przed nowymi wartościami domyślnymi. Podgląd można zmienić w **Settings**. Jeżeli router zmieni adres IP komputera, zeskanuj ponownie QR — aplikacja Android zapamiętuje adres z parowania.
 
-### Option 2: Manual build
-1. Install .NET 8 SDK.
-2. Build from project folder:
+Instalator nie wyłącza kart VirtualBox/WSL ani zapory Windows. Odbiornik nasłuchuje na lokalnych interfejsach IPv4; dostęp należy dopuszczać w zaufanej sieci prywatnej. Do ręcznego dodania reguły służy odziedziczony skrypt `scripts/Add-FirewallRule.ps1`.
+
+## Budowanie i testy
+
+Wymagane narzędzia: .NET SDK 8 i Inno Setup 6. Nie są potrzebne do uruchamiania gotowej aplikacji.
 
 ```powershell
-dotnet build Clipcat.csproj
+dotnet run --project tests/NetworkVerification/Verification.csproj -c Release
+.\scripts\Build-WindowsInstaller.ps1 -Version 1.0.1
 ```
 
-3. Run app:
+Wyniki: `artifacts/installer/Clipcat-win-x64-setup-1.0.1.exe` oraz `artifacts/portable/Clipcat-win-x64-portable-1.0.1.zip`. Dla niestandardowej lokalizacji kompilatora ustaw `ISCC_PATH` na ścieżkę do `ISCC.exe`.
 
-```powershell
-dotnet run
-```
+Workflow **Build Windows Packages** można uruchomić ręcznie w GitHub Actions. Buduje paczki jako artefakty, bez automatycznego publikowania release.
 
-## Uninstall
+Testy sprawdzają domyślne kopiowanie bez podglądu, 24 kolejności kart, przypadki bez sieci i z samym VPN oraz szyfrowany odbiór TCP przez wybrany adres LAN.
 
-### Standard uninstall
-- Remove Clipcat from Apps & Features (or via installer uninstaller).
-- During uninstall, choose whether to keep or clear Clipcat app data when prompted.
+Opcjonalne uruchomienie testów z `--installed` wysyła testowy PNG do działającej aplikacji i porównuje piksele obrazu w schowku. Przywraca poprzednią zawartość schowka. Używa lokalnej tożsamości parowania bez jej wyświetlania lub dołączania do repozytorium. Pełny restart Windows i łączność z fizycznym telefonem należy sprawdzić osobno.
 
-### Full cleanup (settings + pairing)
-1. If app data was kept during uninstall, delete:
+## Pochodzenie i licencja
 
-   %APPDATA%\Clipcat
-2. Optional: remove startup entry if still present:
-
-   Task Manager -> Startup apps -> disable Clipcat
-
-## Troubleshooting
-- Android cannot connect: ensure both devices are on same local network and re-scan pairing QR.
-- Port conflict: change listening port in settings.
-- No image saved: verify save folder path permissions.
-- Firewall blocking: allow app/private network or use firewall helper script.
-
-## Privacy and Security
-- Data transfer is local-network only.
-- Payloads are encrypted with AES-GCM.
-- Pairing identity is stored per-user in protected local storage.
-
-## Works With
-- Android sender:
-  https://github.com/clipcat-app/clipcat-android
-
-Compatibility note:
-- Keep Android and Windows apps on recent releases to reduce protocol mismatch risk.
-
-## Developer Setup
-1. Install .NET 8 SDK.
-2. Restore/build:
-
-```powershell
-dotnet restore
-dotnet build Clipcat.csproj
-```
-
-3. Run:
-
-```powershell
-dotnet run
-```
-
-The solution file is at the repo root: `Clipcat.sln`.
-
-## Packaging
-
-### Portable package (zip)
-```powershell
-.\scripts\Build-WindowsPortable.ps1 -Version 1.0.0
-```
-
-Output:
-- `artifacts/portable/Clipcat-win-x64-portable-1.0.0.zip`
-
-### Installer package (Inno Setup)
-```powershell
-.\scripts\Build-WindowsInstaller.ps1 -Version 1.0.0
-```
-
-Output:
-- `artifacts/installer/Clipcat-win-x64-setup-1.0.0.exe`
-
-Installer behavior:
-- Standard wizard installer (users can choose install directory).
-- Uninstall asks whether to remove `%APPDATA%\Clipcat` app data.
-
-## GitHub Actions Releases
-
-Workflow file:
-- `.github/workflows/windows-release.yml`
-
-Behavior:
-- Runs on tags like `v1.0.0` and on manual dispatch.
-- Builds both portable zip and installer exe.
-- Uploads artifacts and publishes them to the GitHub Release for the tag.
-
-Suggested release flow:
-1. Create and push tag:
-
-   - `git tag v1.0.0`
-   - `git push origin v1.0.0`
-2. GitHub Actions builds packages automatically.
-3. Release assets appear under the corresponding GitHub Release.
-
-## Settings
-- Settings file location: %APPDATA%\Clipcat\settings.json
-- Includes receive behavior, theme, listening port, startup preference, and save folder
-
-## Firewall
-Use scripts/Add-FirewallRule.ps1 in an elevated PowerShell session if needed.
+Podstawa: [clipcat-app/clipcat-windows](https://github.com/clipcat-app/clipcat-windows), commit `d61a851e027e2e9f9f56c16928fb6550c424cc0d`. Zmiany tej dystrybucji są oznaczone w historii Git. Licencja: GNU GPL v3, pełna treść w [LICENSE](LICENSE).

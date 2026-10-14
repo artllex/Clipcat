@@ -1,65 +1,36 @@
-name: Windows Release
+name: Build Windows Packages
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+    inputs:
+      version:
+        description: Package version (major.minor.patch)
+        required: true
+        default: '1.0.1'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: windows-latest
-    permissions:
-      contents: write
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-
-      - name: Restore
-        run: dotnet restore Clipcat.csproj
-
-      - name: Resolve version
-        id: version
-        shell: pwsh
-        run: |
-          $version = "${{ github.ref_name }}"
-          if ($version.StartsWith("v")) {
-            $version = $version.Substring(1)
-          }
-          "value=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-
-      - name: Build portable package
-        shell: pwsh
-        run: .\scripts\Build-WindowsPortable.ps1 -Version "${{ steps.version.outputs.value }}"
-
+      - name: Verify defaults, adapter selection and encrypted receiver
+        run: dotnet run --project tests/NetworkVerification/Verification.csproj -c Release
       - name: Install Inno Setup
-        shell: pwsh
         run: choco install innosetup --no-progress -y
-
-      - name: Build installer package
+      - name: Build installer and portable package
         shell: pwsh
-        run: .\scripts\Build-WindowsInstaller.ps1 -Version "${{ steps.version.outputs.value }}"
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        env:
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: ./scripts/Build-WindowsInstaller.ps1 -Version $env:PACKAGE_VERSION
+      - uses: actions/upload-artifact@v4
         with:
           name: clipcat-windows-packages
           path: |
-            artifacts/portable/*.zip
-            artifacts/installer/*.exe
-
-      - name: Publish GitHub Release assets
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
             artifacts/portable/*.zip
             artifacts/installer/*.exe

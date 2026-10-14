@@ -33,6 +33,7 @@ public partial class App : System.Windows.Application
 	private Mutex? _singleInstanceMutex;
 	private PairingWindow? _pairingWindow;
 	private SettingsWindow? _settingsWindow;
+	private System.Windows.Threading.DispatcherTimer? _networkTimer;
 	private const string StartupRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 	private const string StartupRunValueName = "Clipcat";
 
@@ -60,12 +61,16 @@ public partial class App : System.Windows.Application
 		}
 
 		StartServer(GetConfiguredPort(_settings.Port));
+		_networkTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+		_networkTimer.Tick += (_, _) => RefreshLocalAddress();
+		_networkTimer.Start();
 
 		_toastService.ShowInfo($"Listening on {_localIp}:{_activePort}");
 	}
 
 	protected override async void OnExit(ExitEventArgs e)
 	{
+		_networkTimer?.Stop();
 		if (_server is not null)
 		{
 			await _server.DisposeAsync();
@@ -126,6 +131,7 @@ public partial class App : System.Windows.Application
 
 	private void ShowPairingQr()
 	{
+		RefreshLocalAddress();
 		if (_key is null)
 		{
 			return;
@@ -206,6 +212,19 @@ public partial class App : System.Windows.Application
 		_server.Start(requestedPort);
 		_localIp = _server.BoundAddress.ToString();
 		_activePort = _server.BoundPort;
+	}
+
+	private void RefreshLocalAddress()
+	{
+		var localIp = NetworkHelpers.GetActiveLocalIPv4().ToString();
+		if (localIp == _localIp) return;
+
+		_localIp = localIp;
+		if (_pairingWindow is not null && _key is not null)
+		{
+			var qr = QrPairingService.CreateQr(_localIp, _activePort, _key);
+			_pairingWindow.UpdateQr(qr.Qr);
+		}
 	}
 
 	private async Task RestartServerAsync(int requestedPort)

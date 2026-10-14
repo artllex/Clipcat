@@ -30,7 +30,9 @@ public sealed class TcpImageServer : IAsyncDisposable
     public void Start(int startPort)
     {
         BoundAddress = NetworkHelpers.GetActiveLocalIPv4();
-        BoundPort = NetworkHelpers.BindWithPortFallback(BoundAddress, startPort, out var listener);
+        // Keep receiving when Wi-Fi finishes connecting after Windows startup.
+        // BoundAddress is the address advertised in the pairing QR, not the bind endpoint.
+        BoundPort = NetworkHelpers.BindWithPortFallback(IPAddress.Any, startPort, out var listener);
         _listener = listener;
         _cts = new CancellationTokenSource();
         _acceptLoopTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
