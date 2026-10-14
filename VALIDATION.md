@@ -1,4 +1,18 @@
-# Weryfikacja 1.0.1
+# Weryfikacja
+
+## 1.0.2
+
+- Testy rozpoznawania procesu ChatGPT i pomijania przeglądarek oraz innych aplikacji: zaliczone.
+- Testy pomijania wklejenia po zmianie okna, zmianie procesu, przytrzymaniu klawiszy i zmianie aktywnego okna tuż przed wstrzyknięciem: zaliczone.
+- Sekwencja klawiatury: wyłącznie Ctrl+V, z właściwymi zdarzeniami wciśnięcia i zwolnienia; brak Enter.
+- Test zainstalowanego odbiornika: szyfrowany PNG trafia do schowka; własne okno procesu innego niż ChatGPT otrzymuje 0 skrótów wklejania.
+- Test zainstalowanego odbiornika z własnym oknem testowym procesu ChatGPT.exe: dokładnie 1 Ctrl+V oraz 0 Enter.
+- Poprzednia zawartość schowka jest przywracana po testach. Nie wysyłano testowej wiadomości w prawdziwej aplikacji ChatGPT.
+- Pozostałe ustawienia i plik tożsamości parowania zachowano bez zmian; włączono AutoPasteIntoActiveChatGpt.
+
+Natywny test klawiatury używa symulatora okna. Załączenie rzeczywistego zdjęcia z telefonu w prawdziwej aplikacji ChatGPT wymaga osobnego potwierdzenia użytkownika. Nie wykonywano pełnego restartu Windows.
+
+## 1.0.1
 
 - Kompilacja .NET 8, samodzielny Windows x64: zakończona powodzeniem.
 - Instalator Inno Setup: zakończony powodzeniem; test aktualizacji istniejącej instalacji, kod wyjścia 0.

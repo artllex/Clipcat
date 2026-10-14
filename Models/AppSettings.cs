@@ -3,6 +3,7 @@ namespace Clipcat.Models;
 public sealed class AppSettings
 {
     public bool CopyToClipboard { get; set; } = true;
+    public bool AutoPasteIntoActiveChatGpt { get; set; } = true;
     public bool SaveToFolder { get; set; }
     public bool ShowPreview { get; set; }
     public bool AutoStartWithWindows { get; set; }

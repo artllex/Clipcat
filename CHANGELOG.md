@@ -1,5 +1,12 @@
 # Zmiany
 
+## 1.0.2
+
+- Dodano domyślnie włączone automatyczne Ctrl+V do aktywnego desktopowego okna ChatGPT po odebraniu zdjęcia.
+- Dodano przełącznik funkcji w ustawieniach. Funkcja wymaga kopiowania do schowka i nie wysyła wiadomości.
+- Wklejanie jest pomijane po zmianie aktywnego okna albo przy przytrzymanych klawiszach skrótu; aplikacja nie aktywuje ChatGPT i nie ponawia wklejania później.
+- Dodano testy warunków wklejania oraz test natywnego Ctrl+V w kontrolowanym oknie.
+
 ## 1.0.1
 
 - Poprawiono wybór lokalnej sieci na komputerach z VirtualBox lub WSL.

@@ -2,7 +2,11 @@ using System.Buffers.Binary;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Clipcat.Services;
@@ -14,7 +18,8 @@ internal static class Program
     {
         try
         {
-            if (args.Contains("--installed")) { VerifyInstalled(); return 0; }
+            if (args.Contains("--installed")) { VerifyInstalled(args.Contains("--expect-paste")); return 0; }
+            VerifyAutoPasteGuards();
             Require(!new Clipcat.Models.AppSettings().ShowPreview, "Fresh installation must not open image previews");
             Require(new Clipcat.Models.AppSettings().CopyToClipboard, "Fresh installation must copy images to the clipboard");
             var wifi = (IPAddress.Parse("192.168.0.23"), true, true, "wifi");
@@ -50,7 +55,7 @@ internal static class Program
         Console.WriteLine("PASS: encrypted TCP payload received through selected LAN address");
     }
 
-    private static void VerifyInstalled()
+    private static void VerifyInstalled(bool expectPaste)
     {
         Require(PairingIdentityService.TryLoadKey(out var key), "Existing pairing identity unreadable");
         var settings = SettingsService.Load();
@@ -62,34 +67,92 @@ internal static class Program
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var image = new MemoryStream();
         encoder.Save(image);
-        try
+        var app = new System.Windows.Application();
+        var box = new TextBox { Margin = new Thickness(12), MinHeight = 32 };
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "Clipcat — test odbioru i automatycznego wklejania", Margin = new Thickness(12) });
+        panel.Children.Add(box);
+        var window = new Window { Title = "Clipcat — test", Width = 480, Height = 180, Content = panel };
+        var pasteCount = 0;
+        var enterCount = 0;
+        Exception? failure = null;
+        box.PreviewKeyDown += (_, e) =>
         {
-            using var client = new TcpClient();
-            client.Connect(NetworkHelpers.GetActiveLocalIPv4(), settings.Port);
-            Send(client, image.ToArray(), key).GetAwaiter().GetResult();
-            BitmapSource? received = null;
-            var expectedPixels = new byte[16]; bitmap.CopyPixels(expectedPixels, 8, 0);
-            for (var i = 0; i < 30; i++)
+            if (e.Key == Key.Enter) enterCount++;
+            if (e.Key == Key.V && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { pasteCount++; e.Handled = true; }
+        };
+        window.ContentRendered += async (_, _) =>
+        {
+            try
             {
-                Thread.Sleep(100);
-                received = Clipboard.GetImage();
-                if (received is null || received.PixelWidth != 2 || received.PixelHeight != 2) continue;
+                window.Activate();
+                box.Focus();
+                await Task.Delay(300);
+                Require(GetForegroundWindow() == new WindowInteropHelper(window).Handle, "Test window is not foreground; no photo sent");
+                using var client = new TcpClient();
+                await client.ConnectAsync(NetworkHelpers.GetActiveLocalIPv4(), settings.Port);
+                await Send(client, image.ToArray(), key);
+                await Task.Delay(1200);
+                var received = Clipboard.GetImage();
+                Require(received is not null && received.PixelWidth == 2 && received.PixelHeight == 2, "No matching image in clipboard");
+                var expectedPixels = new byte[16]; bitmap.CopyPixels(expectedPixels, 8, 0);
                 var converted = new FormatConvertedBitmap(received, PixelFormats.Bgra32, null, 0);
                 var actual = new byte[16]; converted.CopyPixels(actual, 8, 0);
-                if (actual.SequenceEqual(expectedPixels))
-                {
-                    Console.WriteLine("PASS: running installed app decrypted PNG and copied matching image pixels to Windows clipboard");
-                    return;
-                }
+                Require(actual.SequenceEqual(expectedPixels), "Clipboard pixels differ");
+                Require(pasteCount == (expectPaste ? 1 : 0), $"Expected paste count {(expectPaste ? 1 : 0)}, received {pasteCount}");
+                Require(enterCount == 0, "Enter must never be sent");
+                Console.WriteLine($"PASS: installed receiver copied PNG; foreground native Ctrl+V count={pasteCount}; Enter count={enterCount}");
             }
-            throw new Exception("No matching image in Windows clipboard");
-        }
-        finally
-        {
-            if (originalClipboard is not null) Clipboard.SetDataObject(originalClipboard, true);
-            else Clipboard.Clear();
-        }
+            catch (Exception ex) { failure = ex; }
+            finally
+            {
+                try
+                {
+                    if (originalClipboard is not null) Clipboard.SetDataObject(originalClipboard, true);
+                    else Clipboard.Clear();
+                }
+                catch (Exception ex) { failure ??= ex; }
+                window.Close();
+            }
+        };
+        app.Run(window);
+        if (failure is not null) throw failure;
     }
+
+    private static void VerifyAutoPasteGuards()
+    {
+        Require(new Clipcat.Models.AppSettings().AutoPasteIntoActiveChatGpt, "Auto-paste default must be enabled");
+        Require(ChatGptAutoPasteService.IsChatGptProcess("ChatGPT"), "ChatGPT desktop detection");
+        Require(ChatGptAutoPasteService.IsChatGptProcess("chatgpt"), "Case-insensitive desktop detection");
+        foreach (var name in new[] { "firefox", "chrome", "msedge", "notepad", "ChatGPT-helper", "codex" })
+            Require(!ChatGptAutoPasteService.IsChatGptProcess(name), "Other processes must not receive auto-paste");
+        var original = new PasteTarget(100, 10);
+        PasteTarget? current = original;
+        var busy = false;
+        var sent = 0;
+        var service = new ChatGptAutoPasteService(() => current, () => busy, () => { sent++; return true; });
+        Require(service.TryPaste(service.CaptureTarget()) && sent == 1, "Active ChatGPT must receive one paste");
+        Require(!service.TryPaste(null) && sent == 1, "No paste if ChatGPT was inactive on arrival");
+        current = null;
+        Require(!service.TryPaste(original) && sent == 1, "Switched away from ChatGPT");
+        current = new PasteTarget(101, 10);
+        Require(!service.TryPaste(original) && sent == 1, "Different ChatGPT window");
+        current = new PasteTarget(100, 11);
+        Require(!service.TryPaste(original) && sent == 1, "Different foreground process");
+        current = original; busy = true;
+        Require(!service.TryPaste(original) && sent == 1, "Do not interfere with held keys");
+        busy = false;
+        var reads = 0;
+        service = new ChatGptAutoPasteService(() => ++reads == 1 ? original : null, () => false, () => { sent++; return true; });
+        Require(!service.TryPaste(original) && sent == 1, "Focus changed immediately before injection");
+        var keys = ChatGptAutoPasteService.CreatePasteInputs();
+        Require(keys.Select(input => input.Data.Keyboard.VirtualKey).SequenceEqual(new ushort[] { 0x11, 0x56, 0x56, 0x11 }), "Only Ctrl+V may be injected");
+        Require(keys.Select(input => input.Data.Keyboard.Flags).SequenceEqual(new uint[] { 0, 0, 2, 2 }), "Key press/release balance");
+        Require(Marshal.SizeOf<ChatGptAutoPasteService.Input>() == (Environment.Is64BitProcess ? 40 : 28), "Windows INPUT struct layout");
+        Console.WriteLine("PASS: ChatGPT process, foreground switch, held-key and Ctrl+V-only guards");
+    }
+
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
 
     private static async Task Send(TcpClient client, byte[] plain, byte[] key)
     {

@@ -34,6 +34,7 @@ public partial class App : System.Windows.Application
 	private PairingWindow? _pairingWindow;
 	private SettingsWindow? _settingsWindow;
 	private System.Windows.Threading.DispatcherTimer? _networkTimer;
+	private readonly ChatGptAutoPasteService _autoPaste = new();
 	private const string StartupRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 	private const string StartupRunValueName = "Clipcat";
 
@@ -334,21 +335,19 @@ public partial class App : System.Windows.Application
 			return;
 		}
 
-		Dispatcher.BeginInvoke(() => ProcessIncomingImage(imageBytes));
+		var pasteTarget = _settings.CopyToClipboard && _settings.AutoPasteIntoActiveChatGpt
+			? _autoPaste.CaptureTarget() : null;
+		Dispatcher.BeginInvoke(() => ProcessIncomingImage(imageBytes, pasteTarget));
 	}
 
-	private void ProcessIncomingImage(byte[] imageBytes)
+	private void ProcessIncomingImage(byte[] imageBytes, PasteTarget? pasteTarget)
 	{
 		var bitmap = CreateBitmap(imageBytes);
-
+		var pasted = HandleReceiveActions(imageBytes, bitmap, pasteTarget);
 		if (_settings.ShowPreview)
 		{
-			HandleReceiveActionsBeforePreview(imageBytes, bitmap);
-			ShowPreviewWindow(bitmap, imageBytes);
-			return;
+			ShowPreviewWindow(bitmap, imageBytes, activate: !pasted);
 		}
-
-		HandleReceiveActionsWithoutPreview(imageBytes, bitmap);
 	}
 
 	private static BitmapImage CreateBitmap(byte[] imageBytes)
@@ -363,28 +362,22 @@ public partial class App : System.Windows.Application
 		return bitmap;
 	}
 
-	private void HandleReceiveActionsBeforePreview(byte[] imageBytes, BitmapSource bitmap)
+	private bool HandleReceiveActions(byte[] imageBytes, BitmapSource bitmap, PasteTarget? pasteTarget)
 	{
 		var savedPath = _settings.SaveToFolder ? TrySaveImageBytes(imageBytes, _settings.SaveFolderPath) : null;
+		var pasted = false;
 
 		if (_settings.CopyToClipboard)
 		{
 			System.Windows.Clipboard.SetImage(bitmap);
+			if (_settings.AutoPasteIntoActiveChatGpt)
+			{
+				pasted = _autoPaste.TryPaste(pasteTarget);
+			}
 		}
 
 		NotifyReceiveResult(_settings.CopyToClipboard, savedPath);
-	}
-
-	private void HandleReceiveActionsWithoutPreview(byte[] imageBytes, BitmapSource bitmap)
-	{
-		var savedPath = _settings.SaveToFolder ? TrySaveImageBytes(imageBytes, _settings.SaveFolderPath) : null;
-
-		if (_settings.CopyToClipboard)
-		{
-			System.Windows.Clipboard.SetImage(bitmap);
-		}
-
-		NotifyReceiveResult(_settings.CopyToClipboard, savedPath);
+		return pasted;
 	}
 
 	private void NotifyReceiveResult(bool copiedToClipboard, string? savedPath)
@@ -403,7 +396,7 @@ public partial class App : System.Windows.Application
 		}
 	}
 
-	private void ShowPreviewWindow(BitmapSource bitmap, byte[] imageBytes)
+	private void ShowPreviewWindow(BitmapSource bitmap, byte[] imageBytes, bool activate = true)
 	{
 		var imageExtension = DetectImageExtension(imageBytes);
 		var preview = new ImagePreviewWindow(
@@ -421,8 +414,9 @@ public partial class App : System.Windows.Application
 			_settings.SaveFolderPath,
 			imageBytes.LongLength,
 			imageExtension);
+		preview.ShowActivated = activate;
 		preview.Show();
-		preview.Activate();
+		if (activate) preview.Activate();
 	}
 
 	private string? TrySaveImageBytes(byte[] imageBytes, string? folderPath)

@@ -260,6 +260,7 @@
                     <StackPanel>
                         <TextBlock Text="ON IMAGE RECEIVED" Style="{StaticResource SectionHeaderStyle}"/>
                         <CheckBox x:Name="CopyToClipboardCheck" Content="Copy to clipboard" Style="{StaticResource DarkCheckBoxStyle}"/>
+                        <CheckBox x:Name="AutoPasteIntoActiveChatGptCheck" Content="Automatically paste into active ChatGPT" Style="{StaticResource DarkCheckBoxStyle}" IsEnabled="{Binding IsChecked, ElementName=CopyToClipboardCheck}" ToolTip="Paste the received image into the active ChatGPT desktop window. Requires Copy to clipboard. Does not send the message."/>
                         <CheckBox x:Name="SaveToFolderCheck" Content="Save to folder" Style="{StaticResource DarkCheckBoxStyle}"/>
                         <CheckBox x:Name="ShowPreviewCheck" Content="Show preview window" Style="{StaticResource DarkCheckBoxStyle}" Margin="0,0,0,2"/>
                     </StackPanel>

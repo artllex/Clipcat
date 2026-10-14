@@ -24,6 +24,7 @@ public partial class SettingsWindow : Window
         EndpointValue.Text = BuildEndpointPrefix(endpoint);
         PortTextBox.Text = NormalizePort(currentSettings.Port).ToString(CultureInfo.InvariantCulture);
         CopyToClipboardCheck.IsChecked = currentSettings.CopyToClipboard;
+        AutoPasteIntoActiveChatGptCheck.IsChecked = currentSettings.AutoPasteIntoActiveChatGpt;
         SaveToFolderCheck.IsChecked = currentSettings.SaveToFolder;
         ShowPreviewCheck.IsChecked = currentSettings.ShowPreview;
         AutoStartWithWindowsCheck.IsChecked = currentSettings.AutoStartWithWindows;
@@ -34,6 +35,7 @@ public partial class SettingsWindow : Window
         UpdatedSettings = new AppSettings
         {
             CopyToClipboard = currentSettings.CopyToClipboard,
+            AutoPasteIntoActiveChatGpt = currentSettings.AutoPasteIntoActiveChatGpt,
             SaveToFolder = currentSettings.SaveToFolder,
             ShowPreview = currentSettings.ShowPreview,
             AutoStartWithWindows = currentSettings.AutoStartWithWindows,
@@ -102,6 +104,7 @@ public partial class SettingsWindow : Window
         UpdatedSettings = new AppSettings
         {
             CopyToClipboard = CopyToClipboardCheck.IsChecked == true,
+            AutoPasteIntoActiveChatGpt = AutoPasteIntoActiveChatGptCheck.IsChecked == true,
             SaveToFolder = SaveToFolderCheck.IsChecked == true,
             ShowPreview = ShowPreviewCheck.IsChecked == true,
             AutoStartWithWindows = AutoStartWithWindowsCheck.IsChecked == true,
