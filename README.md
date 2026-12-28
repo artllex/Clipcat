@@ -18,7 +18,7 @@ Zdjęcie wykonane w [Clipcat na Androidzie](https://github.com/clipcat-app/clipc
 
 ## Instalacja i parowanie
 
-1. Pobierz `Clipcat-win-x64-setup-1.0.3.exe` z [Releases](https://github.com/Artllex/Clipcat/releases). Instalator dla Windows x64 działa dla bieżącego użytkownika i zawiera środowisko .NET.
+1. Pobierz `Clipcat-win-x64-setup-1.0.3.exe` z [Releases](https://github.com/artllex/Clipcat/releases). Instalator dla Windows x64 działa dla bieżącego użytkownika i zawiera środowisko .NET.
 2. Pozostaw zaznaczoną opcję autostartu, jeżeli Clipcat ma działać po zalogowaniu do Windows.
 3. Przy ikonie Clipcat obok zegara wybierz **Show Pairing QR** i zeskanuj kod w aplikacji Android. Telefon i komputer muszą być w tej samej sieci lokalnej.
 4. Gdy Windows zapyta o dostęp do sieci, zezwól na sieć prywatną.
