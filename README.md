@@ -1,6 +1,6 @@
 # Clipcat — wersja zmodyfikowana
 
-Nieoficjalna wersja programu [Clipcat](https://github.com/clipcat-app/clipcat-windows) dla Windows, utrzymywana przez Artllex. Oryginalne ikony aplikacji i zasobnika zachowano bez zmian.
+Nieoficjalna wersja programu [Clipcat](https://github.com/clipcat-app/clipcat-windows) dla Windows, utrzymywana przez artllex. Oryginalne ikony aplikacji i zasobnika zachowano bez zmian.
 
 Zdjęcie wykonane w [Clipcat na Androidzie](https://github.com/clipcat-app/clipcat-android) trafia przez sieć lokalną do schowka Windows. Wystarczy wkleić je przez **Ctrl+V**.
 

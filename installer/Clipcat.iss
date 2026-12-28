@@ -2,7 +2,7 @@
 #ifndef MyAppVersion
   #define MyAppVersion "1.0.3"
 #endif
-#define MyAppPublisher "Artllex (modified Clipcat)"
+#define MyAppPublisher "artllex (modified Clipcat)"
 #define MyAppExeName "Clipcat.exe"
 
 #ifndef SourceDir
